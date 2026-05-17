@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Polymarket Wallet Lens</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="#events" aria-label="Polymarket Wallet Lens">
+        <span class="brand-mark">PM</span>
+        <span>
+          <strong data-i18n="brandName">Polymarket Wallet Lens</strong>
+          <small data-i18n="brandSub">Sports & esports smart wallet tracking</small>
+        </span>
+      </a>
+      <nav class="nav-tabs" aria-label="Primary">
+        <a href="#events" data-route="events" class="active" data-i18n="markets">Markets</a>
+        <a href="#wallet" data-route="wallet" data-i18n="wallet">Wallet</a>
+        <a href="#monitor" data-route="monitor">监控</a>
+      </nav>
+      <div class="wallet-search">
+        <input id="walletInput" data-i18n-placeholder="walletAddress" placeholder="Wallet address" aria-label="Wallet address" />
+        <button id="walletBtn" type="button" data-i18n="search">Search</button>
+        <button id="languageToggle" class="icon-btn" type="button" title="Switch language" aria-label="Switch language">◎</button>
+      </div>
+    </header>
+
+    <main>
+      <section id="events-view" class="view">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow" data-i18n="eventBoard">Event Board</p>
+            <h1 data-i18n="heroTitle">Track who is betting each match</h1>
+          </div>
+          <div class="controls">
+            <div class="segmented" id="kindFilter">
+              <button class="active" data-kind="sports" data-i18n="sports">Sports</button>
+              <button data-kind="esports" data-i18n="esports">Esports</button>
+              <button data-kind="all" data-i18n="all">All</button>
+            </div>
+            <input id="eventSearch" class="searchbox" data-i18n-placeholder="eventSearch" placeholder="Search team, player, event, or slug" />
+            <button id="eventSearchBtn" class="refresh-btn search-submit" type="button" data-i18n="search">Search</button>
+          </div>
+        </div>
+        <div class="status-row">
+          <div class="status-actions">
+            <div id="statusLine" class="sync-pill" data-i18n="backendConnecting">Backend connecting...</div>
+            <button id="refreshBtn" class="refresh-btn" type="button" data-i18n="refresh">Refresh</button>
+          </div>
+          <label class="league-filter">
+            <span data-i18n="leagueFilter">League</span>
+            <select id="leagueSelect" aria-label="League">
+              <option value="all" data-i18n="allLeagues">All leagues</option>
+            </select>
+          </label>
+        </div>
+        <div id="eventGrid" class="event-grid"></div>
+      </section>
+
+      <section id="detail-view" class="view" hidden>
+        <div class="section-head detail-head">
+          <div>
+            <button id="backBtn" class="back-btn" type="button" data-i18n="backMarkets">← Markets</button>
+            <p class="eyebrow" id="detailKind" data-i18n="matchDetail">Match Detail</p>
+            <h2 id="detailTitle" data-i18n="loadingEvent">Loading event...</h2>
+            <a id="detailLink" class="external-link" href="#" target="_blank" rel="noreferrer" data-i18n="openPolymarket">Open on Polymarket</a>
+          </div>
+          <div class="detail-metrics" id="detailMetrics"></div>
+        </div>
+        <section class="detail-chart-panel" id="detailChartPanel">
+          <div class="chart-head">
+            <div>
+              <span data-i18n="priceChart">Price Trend</span>
+              <small data-i18n="priceChartSub">Historical outcome probability from Polymarket CLOB</small>
+            </div>
+            <div id="chartLegend" class="chart-legend"></div>
+          </div>
+          <canvas id="eventPriceChart" width="1200" height="230" aria-label="Event price trend"></canvas>
+          <div id="chartEmpty" class="chart-empty" hidden data-i18n="chartLoading">Loading chart...</div>
+          <div id="chartTooltip" class="chart-tooltip" hidden></div>
+        </section>
+
+        <div class="tabs" id="detailTabs">
+          <button class="active" data-tab="wallets" data-i18n="walletSummary">Wallet Summary</button>
+          <button data-tab="markets" data-i18n="marketView">Market View</button>
+          <button data-tab="feed" data-i18n="liveFeed">Live Feed</button>
+        </div>
+
+        <section id="wallets-tab" class="panel table-panel">
+          <div class="panel-title">
+            <span data-i18n="walletsEvent">Wallets in this event</span>
+            <small data-i18n="walletsEventSub">Aggregated across the event's related Polymarket markets</small>
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th data-i18n="wallet">Wallet</th>
+                <th data-i18n="positions">Positions</th>
+                <th data-i18n="topOutcome">Top Outcome</th>
+                <th data-i18n="totalBought">Total Bought</th>
+                <th data-i18n="currentValue">Current Value</th>
+                <th data-i18n="totalPnl">Total P&L</th>
+                <th data-i18n="realizedPnl">Realized P&L</th>
+              </tr>
+            </thead>
+            <tbody id="walletRows"></tbody>
+          </table>
+        </section>
+
+        <section id="markets-tab" class="market-list" hidden></section>
+
+        <section id="feed-tab" class="panel table-panel" hidden>
+          <div class="panel-title">
+            <span data-i18n="liveFeed">Live Feed</span>
+            <small data-i18n="liveFeedSub">Polled from Polymarket trades for the selected event</small>
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th data-i18n="time">Time</th>
+                <th data-i18n="wallet">Wallet</th>
+                <th data-i18n="market">Market</th>
+                <th data-i18n="type">Type</th>
+                <th data-i18n="side">Side</th>
+                <th data-i18n="outcome">Outcome</th>
+                <th data-i18n="price">Price</th>
+                <th data-i18n="size">Size</th>
+                <th data-i18n="value">Value</th>
+              </tr>
+            </thead>
+            <tbody id="feedRows"></tbody>
+          </table>
+        </section>
+      </section>
+
+      <section id="wallet-view" class="view" hidden>
+        <div class="section-head">
+          <div>
+            <p class="eyebrow" data-i18n="walletProfile">Wallet Profile</p>
+            <h2 id="walletTitle" data-i18n="walletBoardTitle">Wallet Discovery</h2>
+            <div class="wallet-actions">
+              <a id="walletExternalLink" class="external-link wallet-external" href="#" target="_blank" rel="noreferrer" hidden>【点击跳转polymarket】</a>
+              <button id="walletNoteBtn" class="icon-mini" type="button" hidden>备注</button>
+              <button id="walletClearNoteBtn" class="icon-mini" type="button" hidden>删除备注</button>
+              <span id="walletNoteText" class="wallet-note-inline"></span>
+            </div>
+          </div>
+          <div class="wallet-board-controls">
+            <label>
+              <span data-i18n="sortBy">Sort by</span>
+              <select id="walletSort">
+                <option value="pnl" data-i18n="realizedPnl">Realized P&L</option>
+                <option value="winrate" data-i18n="winRate">Win Rate</option>
+                <option value="roi">ROI</option>
+                <option value="volume" data-i18n="volume">Volume</option>
+              </select>
+            </label>
+            <label>
+              <span>周期</span>
+              <select id="walletPeriod">
+                <option value="week">Week</option>
+                <option value="month" selected>Month</option>
+                <option value="all">All</option>
+              </select>
+            </label>
+          </div>
+        </div>
+        <section class="panel table-panel" id="walletBoardPanel">
+          <div class="panel-title">
+            <span data-i18n="walletBoard">Wallet Leaderboard</span>
+            <small data-i18n="walletBoardSub">Default stats are calculated from Jan 1, 2026 where available</small>
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th data-i18n="rank">Rank</th>
+                <th data-i18n="wallet">Wallet</th>
+                <th>监控</th>
+                <th data-i18n="realizedPnl">Realized P&L</th>
+                <th data-i18n="winRate">Win Rate</th>
+                <th data-i18n="settled">Settled</th>
+                <th data-i18n="openPositions">Open positions</th>
+                <th data-i18n="volume">Volume</th>
+                <th data-i18n="openPnl">Open P&L</th>
+              </tr>
+            </thead>
+            <tbody id="walletBoardRows"></tbody>
+          </table>
+          <div id="walletPager" class="pager"></div>
+        </section>
+        <div class="metrics wallet-metrics" id="walletMetrics"></div>
+        <section class="panel table-panel" id="walletLeaguePanel" hidden>
+          <div class="panel-title">
+            <span>联赛投注统计</span>
+            <small>按已缓存的钱包持仓与已结算记录聚合</small>
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th>联赛</th>
+                <th>总数</th>
+                <th>W/L</th>
+                <th>胜率</th>
+                <th>总投注</th>
+                <th>盈亏</th>
+                <th>ROI</th>
+              </tr>
+            </thead>
+              <tbody id="leagueRows"></tbody>
+          </table>
+        </section>
+        <div class="two-col" id="walletPositionsGrid">
+          <section class="panel table-panel">
+            <div class="panel-title">
+              <span data-i18n="openPositions">Open positions</span>
+              <small data-i18n="openPositionsSub">Current market exposure</small>
+            </div>
+            <table>
+              <thead>
+                <tr>
+                  <th data-i18n="market">Market</th>
+                  <th data-i18n="outcome">Outcome</th>
+                  <th data-i18n="avg">Avg</th>
+                  <th data-i18n="size">Size</th>
+                  <th data-i18n="value">Value</th>
+                  <th><button class="sort-th" data-position-sort="open:pnl">P&L</button></th>
+                </tr>
+              </thead>
+              <tbody id="openRows"></tbody>
+            </table>
+          </section>
+          <section class="panel table-panel">
+            <div class="panel-title">
+              <span data-i18n="closedPositions">Closed positions</span>
+              <small data-i18n="closedPositionsSub">Used for realized win rate</small>
+            </div>
+            <table>
+              <thead>
+                <tr>
+                  <th data-i18n="market">Market</th>
+                  <th data-i18n="outcome">Outcome</th>
+                  <th data-i18n="bought">Bought</th>
+                  <th><button class="sort-th" data-position-sort="closed:pnl">Realized</button></th>
+                  <th><button class="sort-th" data-position-sort="closed:ended">Ended</button></th>
+                </tr>
+              </thead>
+              <tbody id="closedRows"></tbody>
+            </table>
+          </section>
+        </div>
+      </section>
+
+      <section id="monitor-view" class="view" hidden>
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">Wallet Monitor</p>
+            <h2>监控列表</h2>
+          </div>
+        </div>
+        <section class="panel table-panel">
+          <div class="panel-title">
+            <span>已监控钱包</span>
+            <small>备注保存在当前浏览器，本地用户独立</small>
+          </div>
+          <div id="monitorList" class="monitor-list"></div>
+          <div id="monitorPager" class="pager"></div>
+        </section>
+      </section>
+    </main>
+
+    <script src="./app.js"></script>
+  </body>
+</html>
